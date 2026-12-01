@@ -1,0 +1,3 @@
+net.taptech.jcrawler.spring.autoconfigure.JcrawlerAutoConfiguration
+net.taptech.jcrawler.spring.autoconfigure.JcrawlerPlaywrightAutoConfiguration
+net.taptech.jcrawler.spring.autoconfigure.JcrawlerObservabilityAutoConfiguration

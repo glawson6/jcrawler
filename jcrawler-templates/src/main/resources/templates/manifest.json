@@ -1,0 +1,55 @@
+{
+  "templates": [
+    {
+      "name": "jsoup",
+      "description": "JsoupCrawler project (Crawlee's cheerio template): router with a default and a DETAIL handler, Dockerfile",
+      "files": [
+        "pom.xml",
+        "_gitignore",
+        "_sdkmanrc",
+        "README.md",
+        "Dockerfile",
+        "src/main/java/__PACKAGE_PATH__/Main.java",
+        "src/main/java/__PACKAGE_PATH__/Routes.java"
+      ]
+    },
+    {
+      "name": "playwright",
+      "description": "PlaywrightCrawler project (Crawlee's playwright template): headless browser rendering, router with a default and a DETAIL handler, Playwright base image Dockerfile",
+      "files": [
+        "pom.xml",
+        "_gitignore",
+        "_sdkmanrc",
+        "README.md",
+        "Dockerfile",
+        "src/main/java/__PACKAGE_PATH__/Main.java",
+        "src/main/java/__PACKAGE_PATH__/Routes.java"
+      ]
+    },
+    {
+      "name": "adaptive",
+      "description": "AdaptivePlaywrightCrawler project: HTTP where possible, browser where needed, one handler for both",
+      "files": [
+        "pom.xml",
+        "_gitignore",
+        "_sdkmanrc",
+        "README.md",
+        "Dockerfile",
+        "src/main/java/__PACKAGE_PATH__/Main.java",
+        "src/main/java/__PACKAGE_PATH__/Routes.java"
+      ]
+    },
+    {
+      "name": "empty",
+      "description": "Minimal Maven project with a runnable Main class and jcrawler on the classpath",
+      "files": [
+        "pom.xml",
+        "_gitignore",
+        "_sdkmanrc",
+        "README.md",
+        "Dockerfile",
+        "src/main/java/__PACKAGE_PATH__/Main.java"
+      ]
+    }
+  ]
+}

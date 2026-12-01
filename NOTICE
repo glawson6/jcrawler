@@ -1,0 +1,10 @@
+jcrawler
+Copyright 2026 TapTech (net.taptech)
+
+This product is a Java port of, and includes code derived from, Crawlee
+(https://github.com/apify/crawlee), Copyright Apify Technologies s.r.o.,
+licensed under the Apache License, Version 2.0.
+
+Bundled third-party resources:
+- jQuery (https://jquery.com), MIT License — injected into pages by PlaywrightCrawlingContext.injectJQuery().
+- Mozilla Public Suffix List (https://publicsuffix.org), Mozilla Public License 2.0.

@@ -1,0 +1,2 @@
+net.taptech.jcrawler.playwright.facade.BrowserCrawlRunner
+net.taptech.jcrawler.playwright.facade.AdaptiveCrawlRunner

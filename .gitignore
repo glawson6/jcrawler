@@ -1,0 +1,31 @@
+# Build
+target/
+*.class
+*.log
+hs_err_pid*
+.flattened-pom.xml
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# OS
+.DS_Store
+
+# Secrets / env
+.env
+**/.env
+
+# Crawl output (default CRAWLEE_STORAGE_DIR)
+storage/
+**/storage/
+
+# Scratch
+out.*
+
+# Per-agent Maven build directories
+target-*/

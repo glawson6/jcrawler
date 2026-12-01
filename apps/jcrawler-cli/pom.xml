@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>net.taptech.jcrawler</groupId>
+        <artifactId>jcrawler-apps</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>jcrawler-cli</artifactId>
+    <name>JCrawler :: CLI</name>
+    <description>Spring Shell command-line tool: create, run, crawl, install-browsers, storage</description>
+
+    <properties>
+        <!-- Docker image base per variant (see the docker / docker-inline profiles). -->
+        <jcrawler.docker.base.slim>eclipse-temurin:21-jre</jcrawler.docker.base.slim>
+        <jcrawler.docker.base.browser>mcr.microsoft.com/playwright/java:v${playwright.version}-noble</jcrawler.docker.base.browser>
+        <jcrawler.docker.image>${project.groupId}/${project.artifactId}:${project.version}</jcrawler.docker.image>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>net.taptech.jcrawler</groupId>
+            <artifactId>jcrawler</artifactId>
+            <type>pom</type>
+        </dependency>
+        <dependency>
+            <groupId>net.taptech.jcrawler</groupId>
+            <artifactId>jcrawler-templates</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.shell</groupId>
+            <artifactId>spring-shell-starter</artifactId>
+        </dependency>
+        <!-- Spring Shell 4 splits the interactive JLine shell (and theming) out of the starter. -->
+        <dependency>
+            <groupId>org.springframework.shell</groupId>
+            <artifactId>spring-shell-jline</artifactId>
+        </dependency>
+        <!-- Spring Shell 4 no longer brings jline-reader transitively. -->
+        <dependency>
+            <groupId>org.jline</groupId>
+            <artifactId>jline-reader</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <!-- Spring Framework 7 removed spring-jcl; commons-logging must be on the runtime classpath. -->
+        <dependency>
+            <groupId>commons-logging</groupId>
+            <artifactId>commons-logging</artifactId>
+        </dependency>
+
+        <!-- Test -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.groovy</groupId>
+            <artifactId>groovy</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.spockframework</groupId>
+            <artifactId>spock-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.wiremock</groupId>
+            <artifactId>wiremock-standalone</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>net.bytebuddy</groupId>
+            <artifactId>byte-buddy</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.objenesis</groupId>
+            <artifactId>objenesis</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                        <configuration>
+                            <classifier>exec</classifier>
+                            <mainClass>net.taptech.jcrawler.cli.JcrawlerCliApplication</mainClass>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.gmavenplus</groupId>
+                <artifactId>gmavenplus-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <!--
+            Docker image via a standalone Dockerfile (build context = repo root, native platform).
+            Build: ./mvnw package -pl :jcrawler-cli -am -Pdocker -DskipTests
+                   ./mvnw package -pl :jcrawler-cli -am -Pdocker -Djcrawler.docker.variant=browser -DskipTests
+        -->
+        <profile>
+            <id>docker</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>docker-build</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>exec</goal>
+                                </goals>
+                                <configuration>
+                                    <executable>docker</executable>
+                                    <workingDirectory>${project.basedir}/../..</workingDirectory>
+                                    <arguments>
+                                        <argument>build</argument>
+                                        <argument>-t</argument>
+                                        <argument>${jcrawler.docker.image}${jcrawler.docker.tagSuffix}</argument>
+                                        <argument>--build-arg</argument>
+                                        <argument>BASE_IMAGE=${jcrawler.docker.base}</argument>
+                                        <argument>--build-arg</argument>
+                                        <argument>RUN_USER=${jcrawler.docker.user}</argument>
+                                        <argument>--build-arg</argument>
+                                        <argument>CLI_JAR=apps/jcrawler-cli/target/${project.build.finalName}-exec.jar</argument>
+                                        <argument>-f</argument>
+                                        <argument>apps/jcrawler-cli/Dockerfile</argument>
+                                        <argument>.</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <!--
+            Docker image via JKube inline assembly — no Dockerfile, all config in XML (linux/amd64 only).
+            Build: ./mvnw k8s:build -pl :jcrawler-cli -Pdocker-inline -DskipTests
+        -->
+        <profile>
+            <id>docker-inline</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.eclipse.jkube</groupId>
+                        <artifactId>kubernetes-maven-plugin</artifactId>
+                        <configuration>
+                            <images>
+                                <image>
+                                    <name>${jcrawler.docker.image}${jcrawler.docker.tagSuffix}</name>
+                                    <build>
+                                        <from>${jcrawler.docker.base}</from>
+                                        <runCmds>
+                                            <run>id -u ${jcrawler.docker.user} 2>/dev/null || (groupadd -r jcrawler &amp;&amp; useradd -r -g jcrawler -m -d /home/jcrawler -s /bin/bash jcrawler)</run>
+                                            <run>mkdir -p /opt/jcrawler /data/storage &amp;&amp; chown -R ${jcrawler.docker.user} /opt/jcrawler /data</run>
+                                        </runCmds>
+                                        <assembly>
+                                            <targetDir>/opt/jcrawler</targetDir>
+                                            <inline>
+                                                <files>
+                                                    <file>
+                                                        <source>${project.build.directory}/${project.build.finalName}-exec.jar</source>
+                                                        <outputDirectory>.</outputDirectory>
+                                                        <destName>jcrawler-cli.jar</destName>
+                                                    </file>
+                                                </files>
+                                            </inline>
+                                        </assembly>
+                                        <env>
+                                            <CRAWLEE_STORAGE_DIR>/data/storage</CRAWLEE_STORAGE_DIR>
+                                            <CRAWLEE_HEADLESS>1</CRAWLEE_HEADLESS>
+                                            <CRAWLEE_CONTAINERIZED>1</CRAWLEE_CONTAINERIZED>
+                                            <JAVA_TOOL_OPTIONS>-XX:MaxRAMPercentage=75</JAVA_TOOL_OPTIONS>
+                                        </env>
+                                        <volumes>
+                                            <volume>/data</volume>
+                                        </volumes>
+                                        <user>${jcrawler.docker.user}</user>
+                                        <workdir>/data</workdir>
+                                        <entryPoint>
+                                            <exec>
+                                                <arg>java</arg>
+                                                <arg>-jar</arg>
+                                                <arg>/opt/jcrawler/jcrawler-cli.jar</arg>
+                                            </exec>
+                                        </entryPoint>
+                                    </build>
+                                </image>
+                            </images>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <!-- Variant resolution: slim (default) or browser. Activated by -Djcrawler.docker.variant=... -->
+        <profile>
+            <id>docker-variant-slim</id>
+            <activation>
+                <property>
+                    <name>jcrawler.docker.variant</name>
+                    <value>!browser</value>
+                </property>
+            </activation>
+            <properties>
+                <jcrawler.docker.base>${jcrawler.docker.base.slim}</jcrawler.docker.base>
+                <jcrawler.docker.tagSuffix></jcrawler.docker.tagSuffix>
+                <jcrawler.docker.user>jcrawler</jcrawler.docker.user>
+            </properties>
+        </profile>
+        <profile>
+            <id>docker-variant-browser</id>
+            <activation>
+                <property>
+                    <name>jcrawler.docker.variant</name>
+                    <value>browser</value>
+                </property>
+            </activation>
+            <properties>
+                <jcrawler.docker.base>${jcrawler.docker.base.browser}</jcrawler.docker.base>
+                <jcrawler.docker.tagSuffix>-browser</jcrawler.docker.tagSuffix>
+                <jcrawler.docker.user>pwuser</jcrawler.docker.user>
+            </properties>
+        </profile>
+    </profiles>
+</project>

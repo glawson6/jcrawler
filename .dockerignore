@@ -1,0 +1,18 @@
+# Git
+.git
+.gitignore
+
+# IDE
+.idea
+*.iml
+.vscode
+.claude
+
+# Build artifacts (except the CLI exec jar)
+**/target/**
+!apps/jcrawler-cli/target/*.jar
+
+# Docs and crawl output are not needed in the image
+docs/
+storage/
+**/storage/

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>net.taptech.jcrawler</groupId>
+    <artifactId>jcrawler-bom</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <name>JCrawler :: BOM</name>
+    <description>Bill of materials for jcrawler library modules</description>
+    <url>https://github.com/taptech/jcrawler</url>
+
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <properties>
+        <playwright.version>1.65.1</playwright.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>net.taptech.jcrawler</groupId>
+                <artifactId>jcrawler-utils</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.taptech.jcrawler</groupId>
+                <artifactId>jcrawler-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.taptech.jcrawler</groupId>
+                <artifactId>jcrawler-http-client</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.taptech.jcrawler</groupId>
+                <artifactId>jcrawler-basic</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.taptech.jcrawler</groupId>
+                <artifactId>jcrawler-http</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.taptech.jcrawler</groupId>
+                <artifactId>jcrawler-jsoup</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.taptech.jcrawler</groupId>
+                <artifactId>jcrawler-browser</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.taptech.jcrawler</groupId>
+                <artifactId>jcrawler-playwright</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.taptech.jcrawler</groupId>
+                <artifactId>jcrawler-observability</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.taptech.jcrawler</groupId>
+                <artifactId>jcrawler</artifactId>
+                <version>${project.version}</version>
+                <type>pom</type>
+            </dependency>
+            <dependency>
+                <groupId>net.taptech.jcrawler</groupId>
+                <artifactId>jcrawler-templates</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.taptech.jcrawler</groupId>
+                <artifactId>jcrawler-spring-boot-autoconfigure</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.taptech.jcrawler</groupId>
+                <artifactId>jcrawler-spring-boot-starter</artifactId>
+                <version>${project.version}</version>
+                <type>pom</type>
+            </dependency>
+            <dependency>
+                <groupId>com.microsoft.playwright</groupId>
+                <artifactId>playwright</artifactId>
+                <version>${playwright.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <distributionManagement>
+        <repository>
+            <id>taptech-repo</id>
+            <name>TapTech Releases</name>
+            <url>${deploy.releases.url}</url>
+        </repository>
+        <snapshotRepository>
+            <id>taptech-repo</id>
+            <name>TapTech Snapshots</name>
+            <url>${deploy.snapshots.url}</url>
+        </snapshotRepository>
+    </distributionManagement>
+</project>
