@@ -62,7 +62,8 @@ public class CrawlCommand {
             @Option(longName = "headless", defaultValue = "true", description = "Run browsers headless") boolean headless,
             @Option(longName = "timeout", defaultValue = "0", description = "Per-request timeout in seconds (0 = defaults)") long timeoutSecs,
             @Option(longName = "storage-dir", defaultValue = "", description = "Storage directory (default ./storage or CRAWLEE_STORAGE_DIR)") String storageDir,
-            @Option(longName = "dataset", defaultValue = "", description = "Store items in this named dataset instead of the default one") String dataset) {
+            @Option(longName = "dataset", defaultValue = "", description = "Store items in this named dataset instead of the default one") String dataset,
+            @Option(longName = "engine", defaultValue = "jdk", description = "HTTP engine: jdk, or netty (reactor-netty + BoringSSL, Chrome-shaped TLS)") String engine) {
 
         CrawlRequest.Builder request = CrawlRequest.builder(url)
                 .strategy(EnqueueStrategy.fromValue(strategy))
@@ -89,6 +90,7 @@ public class CrawlCommand {
             request.timeout(Duration.ofSeconds(timeoutSecs));
         }
         CliSupport.blankToEmpty(dataset).ifPresent(request::datasetName);
+        CliSupport.blankToEmpty(engine).filter(e -> !e.equalsIgnoreCase("jdk")).ifPresent(request::httpEngine);
 
         OutputFormat format = OutputFormat.parse(output);
         Optional<Path> file = CliSupport.blankToEmpty(outputFile).map(Path::of);

@@ -19,6 +19,7 @@
         <module>jcrawler-basic</module>
         <module>jcrawler-http</module>
         <module>jcrawler-jsoup</module>
+        <module>jcrawler-http-reactor-netty</module>
         <module>jcrawler-browser</module>
         <module>jcrawler-playwright</module>
     </modules>

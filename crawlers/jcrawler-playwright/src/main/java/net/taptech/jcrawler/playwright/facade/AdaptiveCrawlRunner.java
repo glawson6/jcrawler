@@ -9,6 +9,7 @@ import net.taptech.jcrawler.basic.facade.CrawlRunner;
 import net.taptech.jcrawler.basic.links.EnqueueUrlsOptions;
 import net.taptech.jcrawler.basic.statistics.FinalStatistics;
 import net.taptech.jcrawler.core.CrawlerScope;
+import net.taptech.jcrawler.http.client.HttpClientEngine;
 import net.taptech.jcrawler.playwright.PlaywrightLaunchOptions;
 import net.taptech.jcrawler.playwright.adaptive.AdaptivePlaywrightCrawler;
 import net.taptech.jcrawler.playwright.adaptive.AdaptivePlaywrightCrawlerOptions;
@@ -44,6 +45,7 @@ public final class AdaptiveCrawlRunner implements CrawlRunner {
         StorageIdentifier dataset = request.datasetName().<StorageIdentifier>map(StorageIdentifier::name).orElse(StorageIdentifier.defaultStorage());
         AdaptivePlaywrightCrawlerOptions.Builder b = AdaptivePlaywrightCrawler.optionsBuilder().scope(scope)
                 .launchContext(PlaywrightLaunchOptions.builder().headless(request.headless()).build());
+        request.httpEngine().ifPresent(engine -> b.httpClient(HttpClientEngine.create(engine)));
         request.maxRequests().ifPresent(b::maxRequestsPerCrawl);
         request.maxDepth().ifPresent(b::maxCrawlDepth);
         request.concurrency().ifPresent(b::maxConcurrency);

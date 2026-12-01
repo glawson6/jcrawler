@@ -10,6 +10,7 @@ import net.taptech.jcrawler.basic.facade.CrawlRunner;
 import net.taptech.jcrawler.basic.links.EnqueueUrlsOptions;
 import net.taptech.jcrawler.basic.statistics.FinalStatistics;
 import net.taptech.jcrawler.core.CrawlerScope;
+import net.taptech.jcrawler.http.client.HttpClientEngine;
 import net.taptech.jcrawler.playwright.PlaywrightCrawler;
 import net.taptech.jcrawler.playwright.PlaywrightCrawlerOptions;
 import net.taptech.jcrawler.playwright.PlaywrightCrawlingContext;
@@ -66,6 +67,7 @@ public final class BrowserCrawlRunner implements CrawlRunner {
     public static PlaywrightCrawlerOptions.Builder configure(CrawlRequest request, CrawlerScope scope, Map<String, AtomicLong> skipped,
                                                             List<String> errors, StorageIdentifier dataset) {
         PlaywrightCrawlerOptions.Builder b = PlaywrightCrawler.optionsBuilder().scope(scope).headless(request.headless());
+        request.httpEngine().ifPresent(engine -> b.basic().httpClient(HttpClientEngine.create(engine)));
         request.maxRequests().ifPresent(b::maxRequestsPerCrawl);
         request.maxDepth().ifPresent(b::maxCrawlDepth);
         request.concurrency().ifPresent(b::maxConcurrency);

@@ -5,6 +5,7 @@ import net.taptech.jcrawler.config.Configuration;
 import net.taptech.jcrawler.config.ConfigurationLoader;
 import net.taptech.jcrawler.core.CrawlerScope;
 import net.taptech.jcrawler.http.HttpClient;
+import net.taptech.jcrawler.http.client.HttpClientEngine;
 import net.taptech.jcrawler.http.client.JdkHttpClient;
 import net.taptech.jcrawler.proxy.ProxyConfiguration;
 import net.taptech.jcrawler.storage.DefaultStorageBackend;
@@ -83,8 +84,7 @@ public class JcrawlerAutoConfiguration {
     @ConditionalOnMissingBean
     public HttpClient jcrawlerHttpClient(JcrawlerProperties properties) {
         if (!JcrawlerProperties.Http.DEFAULT_ENGINE.equalsIgnoreCase(properties.http().engine())) {
-            throw new IllegalStateException("Unsupported jcrawler.http.engine '" + properties.http().engine()
-                    + "'. Only 'jdk' is available; the reactor-netty engine is a future module.");
+            return HttpClientEngine.create(properties.http().engine());
         }
         return new JdkHttpClient();
     }

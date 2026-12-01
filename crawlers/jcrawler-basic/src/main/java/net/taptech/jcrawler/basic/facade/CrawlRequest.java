@@ -30,7 +30,8 @@ public record CrawlRequest(
         Optional<Duration> timeout,
         Optional<Integer> concurrency,
         Optional<String> datasetName,
-        Map<String, Object> extra) {
+        Map<String, Object> extra,
+        Optional<String> httpEngine) {
 
     public static final long DEFAULT_MAX_REQUESTS = 20;
 
@@ -55,6 +56,7 @@ public record CrawlRequest(
         concurrency = concurrency == null ? Optional.empty() : concurrency;
         datasetName = datasetName == null ? Optional.empty() : datasetName;
         extra = extra == null ? Map.of() : Map.copyOf(extra);
+        httpEngine = httpEngine == null ? Optional.empty() : httpEngine;
     }
 
     public static Builder builder(String... startUrls) {
@@ -82,6 +84,7 @@ public record CrawlRequest(
         private Integer concurrency;
         private String datasetName;
         private final Map<String, Object> extra = new LinkedHashMap<>();
+        private String httpEngine;
 
         public Builder startUrls(List<String> v) { startUrls.addAll(v); return this; }
         public Builder startUrl(String v) { startUrls.add(v); return this; }
@@ -103,11 +106,13 @@ public record CrawlRequest(
         public Builder concurrency(Integer v) { concurrency = v; return this; }
         public Builder datasetName(String v) { datasetName = v; return this; }
         public Builder extra(String key, Object value) { extra.put(key, value); return this; }
+        /** HTTP engine name ({@code jdk} default, {@code netty} with jcrawler-http-reactor-netty). */
+        public Builder httpEngine(String v) { httpEngine = v; return this; }
 
         public CrawlRequest build() {
             return new CrawlRequest(startUrls, strategy, includeGlobs, excludeGlobs, Optional.ofNullable(maxRequests), Optional.ofNullable(maxDepth),
                     Optional.ofNullable(selector), fields, respectRobots, mode, headless, proxyUrls, Optional.ofNullable(timeout),
-                    Optional.ofNullable(concurrency), Optional.ofNullable(datasetName), extra);
+                    Optional.ofNullable(concurrency), Optional.ofNullable(datasetName), extra, Optional.ofNullable(httpEngine));
         }
     }
 }

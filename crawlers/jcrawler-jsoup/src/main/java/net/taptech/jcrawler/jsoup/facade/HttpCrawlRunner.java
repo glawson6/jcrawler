@@ -10,6 +10,7 @@ import net.taptech.jcrawler.basic.links.EnqueueUrlsOptions;
 import net.taptech.jcrawler.basic.statistics.FinalStatistics;
 import net.taptech.jcrawler.core.CrawlerScope;
 import net.taptech.jcrawler.http.crawler.HttpCrawlerOptions;
+import net.taptech.jcrawler.http.client.HttpClientEngine;
 import net.taptech.jcrawler.jsoup.JsoupCrawler;
 import net.taptech.jcrawler.jsoup.JsoupCrawlingContext;
 import net.taptech.jcrawler.proxy.ProxyConfiguration;
@@ -64,6 +65,7 @@ public final class HttpCrawlRunner implements CrawlRunner {
     public static HttpCrawlerOptions.Builder<JsoupCrawlingContext> configure(CrawlRequest request, CrawlerScope scope,
                                                                             Map<String, AtomicLong> skipped, List<String> errors, StorageIdentifier dataset) {
         HttpCrawlerOptions.Builder<JsoupCrawlingContext> b = JsoupCrawler.optionsBuilder().scope(scope);
+        request.httpEngine().ifPresent(engine -> b.httpClient(HttpClientEngine.create(engine)));
         request.maxRequests().ifPresent(b::maxRequestsPerCrawl);
         request.maxDepth().ifPresent(b::maxCrawlDepth);
         request.concurrency().ifPresent(b::maxConcurrency);

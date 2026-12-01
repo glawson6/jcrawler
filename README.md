@@ -68,7 +68,8 @@ jbang jcrawler.java version
 
 `crawl` switches: `--strategy all|same-hostname|same-domain|same-origin`, `--max-requests`, `--max-depth`, `--include`, `--exclude`,
 `--selector`, `--fields title,text,links,html`, `--output json|ndjson|csv|none`, `--output-file`, `--browser`, `--adaptive`,
-`--concurrency`, `--proxy`, `--respect-robots`, `--no-purge`, `--headless`, `--timeout`, `--storage-dir`, `--dataset`.
+`--concurrency`, `--proxy`, `--respect-robots`, `--no-purge`, `--headless`, `--timeout`, `--storage-dir`, `--dataset`,
+`--engine jdk|netty` (the netty engine uses BoringSSL with a Chrome-shaped TLS handshake, see `docs/FINGERPRINT.md`).
 
 Configuration comes from `CRAWLEE_*` / `JCRAWLER_*` environment variables and `jcrawler.json`/`crawlee.json` in the
 working directory, exactly as in Crawlee (storage dir, purge on start, headless, memory, timeouts).
@@ -96,4 +97,4 @@ docker run --rm -v "$PWD/storage:/data/storage" net.taptech.jcrawler/jcrawler-cl
 Phases 0–6 complete: utils, core, basic, HTTP and jsoup crawlers, browser pool and Playwright crawler with page
 utilities, adaptive crawler, CLI, templates (jsoup, playwright, adaptive, empty), Boot starter, Micrometer
 observability and Docker images. Browser-backed specs run with `./mvnw test -pl :jcrawler-playwright -Pbrowser-tests`.
-The optional reactor-netty HTTP engine (Phase 3b) is a gated follow-up. See `docs/ARCHITECTURE.md`, `docs/THREADING.md`, `docs/PARITY.md` and `CLAUDE.md`.
+The optional reactor-netty + BoringSSL HTTP engine (`jcrawler-http-reactor-netty`) passed its fingerprint gate and is selectable with `--engine netty` or `jcrawler.http.engine=netty`. See `docs/ARCHITECTURE.md`, `docs/THREADING.md`, `docs/PARITY.md` and `CLAUDE.md`.

@@ -105,9 +105,9 @@ class JcrawlerAutoConfigurationSpec extends Specification {
 
     def "an unknown http engine fails fast"() {
         expect:
-        runner.withPropertyValues("jcrawler.http.engine=netty").run { ctx ->
+        runner.withPropertyValues("jcrawler.http.engine=bogus").run { ctx ->
             assert ctx.startupFailure != null
-            assert ctx.startupFailure.toString().contains("Unsupported jcrawler.http.engine 'netty'")
+            assert ctx.startupFailure.toString().contains("Unknown HTTP engine 'bogus'")
         }
     }
 

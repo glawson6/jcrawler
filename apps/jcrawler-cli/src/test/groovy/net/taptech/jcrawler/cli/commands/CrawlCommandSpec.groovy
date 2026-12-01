@@ -47,7 +47,7 @@ class CrawlCommandSpec extends Specification {
 
         when:
         command.crawl("${url}/p/1".toString(), "same-hostname", 20, -1, "${url}/p/*".toString(), "", "h1", "title,text", "json", "",
-                false, false, 2, "", false, false, true, 0, tmp.resolve("storage").toString(), "")
+                false, false, 2, "", false, false, true, 0, tmp.resolve("storage").toString(), "", "jdk")
         def items = Json.mapper().readValue(out.toString("UTF-8"), List)
 
         then:
@@ -66,7 +66,7 @@ class CrawlCommandSpec extends Specification {
 
         when:
         command.crawl("${url}/p/1".toString(), "same-hostname", 2, -1, "", "", "", "title", "ndjson", file.toString(),
-                false, false, 1, "", false, false, true, 0, tmp.resolve("storage2").toString(), "")
+                false, false, 1, "", false, false, true, 0, tmp.resolve("storage2").toString(), "", "jdk")
 
         then:
         out.size() == 0

@@ -27,7 +27,7 @@ jcrawler (umbrella pom)   jcrawler-templates   spring/{autoconfigure,starter}   
 | tldts | bundled public-suffix list | registrable domain for `same-domain` and throttling |
 | minimatch | `UrlGlob`, `UrlPattern` sealed {Glob, Regex} | URL globs |
 | JSON | Jackson 3 `JsonMapper` per scope, dates as `yyyy-MM-dd'T'HH:mm:ss.SSS'Z'` | storage files are byte-compatible |
-| impit (TLS impersonation) | `JdkHttpClient` (HTTP/2, per-proxy client cache) + `BrowserHeaderGenerator` | TLS ClientHello is the JDK's; `HttpClient` is an SPI |
+| impit (TLS impersonation) | `JdkHttpClient` (HTTP/2, per-proxy client cache) + `BrowserHeaderGenerator`; optional `ReactorNettyHttpClient` (BoringSSL, Chrome cipher order and groups) selected by name through `HttpClientEngine` | measured in docs/FINGERPRINT.md |
 | fingerprint-generator / injector | `StaticFingerprintProvider` (curated profiles) + `PlaywrightFingerprintInjector` | cached per session id or proxy URL |
 | cheerio | jsoup; `$` becomes `ctx.document()` | `DomParser` SPI is jsoup-typed |
 

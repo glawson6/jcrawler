@@ -22,7 +22,7 @@
 | DOMCrawler SPI, FileDownload | full | `DomParser` is jsoup-typed |
 | CheerioCrawler | adapted ⇒ `JsoupCrawler` | `$` ⇒ `document()` |
 | IHttpClient / BaseHttpClient | full | |
-| impit TLS impersonation | partial | JDK ClientHello; an optional reactor-netty + BoringSSL engine is a gated follow-up (needs a fingerprint comparison first) |
+| impit TLS impersonation | partial | default JDK engine (JA4 4/8 parts match Chrome); optional `jcrawler-http-reactor-netty` engine on BoringSSL matches Chrome's cipher block and groups (JA4 6/8, `--engine netty`); GREASE, ECH, ALPS and extension permutation still need a real impersonation library. See docs/FINGERPRINT.md |
 | got-scraping | dropped | superseded in v4 |
 | header-generator | adapted | 92 static profiles |
 | utils (html text, social, robots, sitemaps, globs) | full | |
