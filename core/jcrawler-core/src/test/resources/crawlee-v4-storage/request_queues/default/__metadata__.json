@@ -1,0 +1,14 @@
+{
+  "id": "YGQ6BZs1ATSytkiyh",
+  "name": null,
+  "accessedAt": "2026-12-02T01:52:23.932220+00:00",
+  "createdAt": "2026-12-02T01:52:23.916328+00:00",
+  "modifiedAt": "2026-12-02T01:52:23.932220+00:00",
+  "hadMultipleClients": false,
+  "handledRequestCount": 1,
+  "pendingRequestCount": 4,
+  "totalRequestCount": 5,
+  "forefrontRequestIds": [
+    "https://example.com/front"
+  ]
+}

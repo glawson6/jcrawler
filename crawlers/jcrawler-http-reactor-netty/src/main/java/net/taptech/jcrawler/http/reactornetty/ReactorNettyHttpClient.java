@@ -1,5 +1,10 @@
 package net.taptech.jcrawler.http.reactornetty;
 
+import com.aayushatharva.brotli4j.Brotli4jLoader;
+import com.aayushatharva.brotli4j.decoder.BrotliInputStream;
+import com.aayushatharva.brotli4j.decoder.Decoder;
+import com.aayushatharva.brotli4j.decoder.DecoderJNI;
+import com.aayushatharva.brotli4j.decoder.DirectDecompress;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
@@ -76,8 +81,8 @@ public class ReactorNettyHttpClient extends AbstractHttpClient {
 
     private static final Logger LOG = LoggerFactory.getLogger(ReactorNettyHttpClient.class);
     private static final Set<String> RESTRICTED_HEADERS = Set.of("connection", "content-length", "expect", "upgrade", "host", "transfer-encoding");
-    private static final boolean BROTLI_BODY_AVAILABLE = classPresent("org.brotli.dec.BrotliInputStream");
-    private static final boolean BROTLI4J_AVAILABLE = classPresent("com.aayushatharva.brotli4j.decoder.Decoder");
+    /** brotli4j with its native library; when it fails to load, {@code br} is neither advertised nor used for certificates. */
+    private static final boolean BROTLI_AVAILABLE = loadBrotli();
     private static final int PREFETCH_CHUNKS = 16;
 
     private final Options options;
@@ -121,8 +126,22 @@ public class ReactorNettyHttpClient extends AbstractHttpClient {
         return clients.size();
     }
 
+    public static boolean brotliAvailable() {
+        return BROTLI_AVAILABLE;
+    }
+
     public static boolean brotliBodyDecodingAvailable() {
-        return BROTLI_BODY_AVAILABLE;
+        return BROTLI_AVAILABLE;
+    }
+
+    private static boolean loadBrotli() {
+        try {
+            Brotli4jLoader.ensureAvailability();
+            return true;
+        } catch (Throwable t) {
+            LOG.warn("brotli4j native library unavailable; 'br' content encoding and TLS certificate compression are disabled: {}", t.toString());
+            return false;
+        }
     }
 
     // --- TLS ---
@@ -136,7 +155,7 @@ public class ReactorNettyHttpClient extends AbstractHttpClient {
         List<List<String>> groupCandidates = options.chromeCipherProfile()
                 ? List.of(TlsProfile.CHROME_GROUPS, TlsProfile.CLASSIC_GROUPS, List.of())
                 : List.of(List.of());
-        boolean wantCompression = options.chromeCipherProfile() && BROTLI4J_AVAILABLE;
+        boolean wantCompression = options.chromeCipherProfile() && BROTLI_AVAILABLE;
         SSLException last = null;
         for (List<String> groups : groupCandidates) {
             for (boolean compression : wantCompression ? new boolean[]{true, false} : new boolean[]{false}) {
@@ -182,8 +201,8 @@ public class ReactorNettyHttpClient extends AbstractHttpClient {
         return b.build();
     }
 
-    /** RFC 8879 certificate decompression (algorithm 2, brotli) through brotli4j when present. */
-    private static final class BrotliCertificateDecompressor implements OpenSslCertificateCompressionAlgorithm {
+    /** RFC 8879 certificate decompression (algorithm 2, brotli) through brotli4j. */
+    static final class BrotliCertificateDecompressor implements OpenSslCertificateCompressionAlgorithm {
         @Override
         public byte[] compress(SSLEngine engine, byte[] input) {
             throw new UnsupportedOperationException("decompress-only");
@@ -192,11 +211,17 @@ public class ReactorNettyHttpClient extends AbstractHttpClient {
         @Override
         public byte[] decompress(SSLEngine engine, int uncompressedLen, byte[] input) {
             try {
-                Class<?> decoder = Class.forName("com.aayushatharva.brotli4j.decoder.Decoder");
-                Object result = decoder.getMethod("decompress", byte[].class).invoke(null, (Object) input);
-                return (byte[]) result.getClass().getMethod("getDecompressedData").invoke(result);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("brotli4j certificate decompression failed", e);
+                DirectDecompress result = Decoder.decompress(input);
+                if (result.getResultStatus() != DecoderJNI.Status.DONE) {
+                    throw new IllegalStateException("brotli certificate decompression failed: " + result.getResultStatus());
+                }
+                byte[] out = result.getDecompressedData();
+                if (out.length != uncompressedLen) {
+                    throw new IllegalStateException("brotli certificate decompression produced " + out.length + " bytes, expected " + uncompressedLen);
+                }
+                return out;
+            } catch (IOException e) {
+                throw new IllegalStateException("brotli certificate decompression failed", e);
             }
         }
 
@@ -379,7 +404,7 @@ public class ReactorNettyHttpClient extends AbstractHttpClient {
     List<String> supportedEncodings() {
         List<String> enc = new ArrayList<>();
         for (String e : options.acceptEncodings()) {
-            if (e.equals("br") && !BROTLI_BODY_AVAILABLE) {
+            if (e.equals("br") && !BROTLI_AVAILABLE) {
                 continue;
             }
             enc.add(e);
@@ -576,15 +601,10 @@ public class ReactorNettyHttpClient extends AbstractHttpClient {
             case "gzip", "x-gzip" -> decoded = new LazyGzipStream(body);
             case "deflate" -> decoded = new DeflateStream(body);
             case "br" -> {
-                if (!BROTLI_BODY_AVAILABLE) {
+                if (!BROTLI_AVAILABLE) {
                     return body;
                 }
-                try {
-                    Class<?> cls = Class.forName("org.brotli.dec.BrotliInputStream");
-                    decoded = (InputStream) cls.getConstructor(InputStream.class).newInstance(body);
-                } catch (ReflectiveOperationException e) {
-                    throw new IOException("Brotli decoder unavailable", e);
-                }
+                decoded = new LazyBrotliStream(body);
             }
             default -> {
                 return body;
@@ -653,13 +673,25 @@ public class ReactorNettyHttpClient extends AbstractHttpClient {
         @Override public void close() throws IOException { raw.close(); }
     }
 
-    private static boolean classPresent(String name) {
-        try {
-            Class.forName(name);
-            return true;
-        } catch (ClassNotFoundException e) {
-            return false;
+    /** Opens the brotli decoder on first read so an empty or never-read body costs nothing. */
+    private static final class LazyBrotliStream extends InputStream {
+        private final InputStream raw;
+        private InputStream delegate;
+
+        LazyBrotliStream(InputStream raw) {
+            this.raw = raw;
         }
+
+        private InputStream delegate() throws IOException {
+            if (delegate == null) {
+                delegate = new BrotliInputStream(raw);
+            }
+            return delegate;
+        }
+
+        @Override public int read() throws IOException { return delegate().read(); }
+        @Override public int read(byte[] b, int off, int len) throws IOException { return delegate().read(b, off, len); }
+        @Override public void close() throws IOException { raw.close(); }
     }
 
     /** Engine options. */

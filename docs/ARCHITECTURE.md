@@ -43,7 +43,7 @@ jcrawler (umbrella pom)   jcrawler-templates   spring/{autoconfigure,starter}   
 
 ## Storage
 
-`StorageBackend` SPI (`memory`, `fs`) behind `Dataset`, `KeyValueStore`, `RequestQueue`, cached per scope in `StorageInstanceManager`. Writes inside a request go through the `StorageTransaction` journal (KVS → RQ → Dataset on commit). The `./storage` layout, 9-digit dataset item names, `__metadata__.json` files and `CRAWLEE_*` state keys match Crawlee so a crawl is resumable by either implementation.
+`StorageBackend` SPI (`memory`, `fs`) behind `Dataset`, `KeyValueStore`, `RequestQueue`, cached per scope in `StorageInstanceManager`. Writes inside a request go through the `StorageTransaction` journal (KVS → RQ → Dataset on commit). The `./storage` layout (per-request queue files named by a sha256 prefix with `orderNo`, 9-digit dataset item names, `__metadata__.json` with Crawlee's field order and microsecond `+00:00` timestamps, key-value sidecars with `size`) and the `CRAWLEE_*` state keys match Crawlee 4.0.0-rc.3, verified against a fixture it generated, so a crawl is resumable by either implementation.
 
 ## Facade
 

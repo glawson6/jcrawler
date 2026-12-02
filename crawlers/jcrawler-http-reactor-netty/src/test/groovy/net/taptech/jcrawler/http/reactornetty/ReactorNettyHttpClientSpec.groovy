@@ -17,6 +17,7 @@ import spock.lang.Timeout
 import java.time.Duration
 import java.util.zip.Deflater
 import java.util.zip.GZIPOutputStream
+import com.aayushatharva.brotli4j.encoder.Encoder
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*
 
@@ -111,6 +112,20 @@ class ReactorNettyHttpClientSpec extends Specification {
         client.send(HttpRequestSpec.builder(url("/df")).build(), SendOptions.none()).text() == "zlib body"
         client.send(HttpRequestSpec.builder(url("/raw")).build(), SendOptions.none()).text() == "raw body"
         !client.send(HttpRequestSpec.builder(url("/gz")).build(), SendOptions.none()).headers().contains("content-encoding")
+    }
+
+    def "brotli bodies are decoded and br is advertised"() {
+        given:
+        ReactorNettyHttpClient.brotliAvailable()
+        server.stubFor(get(urlEqualTo("/br")).willReturn(aResponse().withHeader("Content-Encoding", "br").withBody(Encoder.compress("brotli body".bytes))))
+
+        when:
+        HttpResponse r = client.send(HttpRequestSpec.builder(url("/br")).build(), SendOptions.none())
+
+        then:
+        r.text() == "brotli body"
+        !r.headers().contains("content-encoding")
+        server.verify(getRequestedFor(urlEqualTo("/br")).withHeader("Accept-Encoding", containing("br")))
     }
 
     def "multiple Set-Cookie headers are preserved and stored"() {

@@ -180,7 +180,7 @@ public final class Request {
         }
         return new StoredRequest(id, url, uniqueKey, method.name(), payloadText, noRetry, retryCount,
                 new ArrayList<>(errorMessages), new LinkedHashMap<>(headers), ud,
-                handledAt == null ? null : Json.ISO_MILLIS.format(handledAt), loadedUrl);
+                handledAt == null ? null : Json.formatCrawleeTimestamp(handledAt), loadedUrl);
     }
 
     @SuppressWarnings("unchecked")

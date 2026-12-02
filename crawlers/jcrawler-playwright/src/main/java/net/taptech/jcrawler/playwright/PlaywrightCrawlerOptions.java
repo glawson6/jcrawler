@@ -19,6 +19,7 @@ import net.taptech.jcrawler.request.RequestLoader;
 import net.taptech.jcrawler.request.RequestManager;
 
 import java.time.Duration;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -30,7 +31,8 @@ import java.util.function.Consumer;
 public record PlaywrightCrawlerOptions(
         BrowserCrawlerOptions<Page, Response, PlaywrightCrawlingContext> browser,
         PlaywrightLaunchOptions launchContext,
-        boolean launchContextConfigured) {
+        boolean launchContextConfigured,
+        Optional<PlaywrightRemoteBrowserOptions> remoteBrowser) {
 
     public PlaywrightCrawlerOptions {
         if (browser == null) throw new IllegalArgumentException("browser options are required");
@@ -41,6 +43,10 @@ public record PlaywrightCrawlerOptions(
         if (browser.browserPool().isPresent() && launchContextConfigured) {
             throw new IllegalArgumentException("launchContext cannot be combined with an injected browserPool; configure the pool's plugin instead.");
         }
+        remoteBrowser = remoteBrowser == null ? Optional.empty() : remoteBrowser;
+        if (remoteBrowser.isPresent() && (launchContextConfigured || browser.headless().isPresent() || browser.browserPool().isPresent())) {
+            throw new IllegalArgumentException("remoteBrowser cannot be combined with launchContext, headless or an injected browserPool: the remote browser is already running.");
+        }
     }
 
     public static Builder builder() {
@@ -50,6 +56,7 @@ public record PlaywrightCrawlerOptions(
     public static final class Builder {
         private final BrowserCrawlerOptions.Builder<Page, Response, PlaywrightCrawlingContext> browser = BrowserCrawlerOptions.builder();
         private PlaywrightLaunchOptions launchContext;
+        private PlaywrightRemoteBrowserOptions remoteBrowser;
 
         /** The underlying browser-crawler options builder, for anything without a shortcut here. */
         public BrowserCrawlerOptions.Builder<Page, Response, PlaywrightCrawlingContext> browser() { return browser; }
@@ -57,6 +64,8 @@ public record PlaywrightCrawlerOptions(
         public BasicCrawlerOptions.Builder<PlaywrightCrawlingContext> basic() { return browser.basic(); }
 
         public Builder launchContext(PlaywrightLaunchOptions v) { launchContext = v; return this; }
+        /** Attach to a running browser (Playwright server or CDP endpoint) instead of launching one. */
+        public Builder remoteBrowser(PlaywrightRemoteBrowserOptions v) { remoteBrowser = v; return this; }
         public Builder headless(Boolean v) { browser.headless(v); return this; }
         public Builder navigationTimeout(Duration v) { browser.navigationTimeout(v); return this; }
         public Builder navigationTimeoutSecs(long secs) { browser.navigationTimeoutSecs(secs); return this; }
@@ -99,7 +108,7 @@ public record PlaywrightCrawlerOptions(
         public Builder statusMessageLoggingInterval(Duration v) { browser.statusMessageLoggingInterval(v); return this; }
 
         public PlaywrightCrawlerOptions build() {
-            return new PlaywrightCrawlerOptions(browser.build(), launchContext, launchContext != null);
+            return new PlaywrightCrawlerOptions(browser.build(), launchContext, launchContext != null, Optional.ofNullable(remoteBrowser));
         }
     }
 }

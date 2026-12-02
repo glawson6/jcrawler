@@ -1,0 +1,14 @@
+{
+  "id": "rJaWH1zW0wYf780",
+  "url": "https://example.com/front",
+  "uniqueKey": "https://example.com/front",
+  "method": "GET",
+  "noRetry": false,
+  "retryCount": 2,
+  "errorMessages": [
+    "boom"
+  ],
+  "headers": {},
+  "userData": {},
+  "orderNo": 1796176343931
+}

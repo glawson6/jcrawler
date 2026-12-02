@@ -32,4 +32,21 @@ public final class PlaywrightBrowserPool {
     public static DefaultBrowserPool<PlaywrightBrowser, Page, PlaywrightLaunchOptions, Browser.NewPageOptions> create(PlaywrightLaunchOptions launch, CrawlerScope scope) {
         return create(launch, scope, null);
     }
+
+    /** A pool whose "browsers" are connections to one remote browser ({@link PlaywrightPlugin#remote}). */
+    public static DefaultBrowserPool<PlaywrightBrowser, Page, PlaywrightLaunchOptions, Browser.NewPageOptions> createRemote(
+            PlaywrightRemoteBrowserOptions remote, PlaywrightBrowserType browserType, CrawlerScope scope,
+            Consumer<BrowserPoolOptions.Builder<PlaywrightBrowser, Page, PlaywrightLaunchOptions, Browser.NewPageOptions>> customize) {
+        PlaywrightPlugin plugin = PlaywrightPlugin.remote(remote, browserType, scope.configuration());
+        BrowserPoolOptions.Builder<PlaywrightBrowser, Page, PlaywrightLaunchOptions, Browser.NewPageOptions> builder = BrowserPoolOptions.builder(plugin);
+        if (customize != null) {
+            customize.accept(builder);
+        }
+        return new DefaultBrowserPool<>(builder.build(), scope);
+    }
+
+    public static DefaultBrowserPool<PlaywrightBrowser, Page, PlaywrightLaunchOptions, Browser.NewPageOptions> createRemote(
+            PlaywrightRemoteBrowserOptions remote, CrawlerScope scope) {
+        return createRemote(remote, PlaywrightBrowserType.CHROMIUM, scope, null);
+    }
 }

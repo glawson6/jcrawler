@@ -18,6 +18,8 @@ class TlsProfileSpec extends Specification {
         client.tlsProfile().groups() == TlsProfile.CHROME_GROUPS || client.tlsProfile().groups() == TlsProfile.CLASSIC_GROUPS
         client.tlsProfile().ocspStapling()
         client.tlsProfile().alpn() == ["h2", "http/1.1"]
+        ReactorNettyHttpClient.brotliAvailable()
+        client.tlsProfile().certificateCompression()                       // RFC 8879 brotli, decompress-only
 
         cleanup:
         client.close()

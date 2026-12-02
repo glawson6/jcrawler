@@ -1,0 +1,12 @@
+{
+  "url": "https://example.com/b",
+  "uniqueKey": "https://example.com/b",
+  "method": "GET",
+  "noRetry": false,
+  "retryCount": 0,
+  "errorMessages": [],
+  "headers": {},
+  "userData": {},
+  "id": "15WizGuD7nuihMR",
+  "orderNo": 1796176343924
+}

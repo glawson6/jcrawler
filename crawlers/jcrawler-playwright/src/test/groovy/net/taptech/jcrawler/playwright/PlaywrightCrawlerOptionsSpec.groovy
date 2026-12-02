@@ -60,4 +60,36 @@ class PlaywrightCrawlerOptionsSpec extends Specification {
         nav.waitUntil == com.microsoft.playwright.options.WaitUntilState.NETWORKIDLE
         nav.referer == "https://r.test/"
     }
+
+    def "remoteBrowser cannot be combined with launchContext, headless or an injected pool"() {
+        when:
+        PlaywrightCrawler.optionsBuilder().remoteBrowser(PlaywrightRemoteBrowserOptions.playwright("ws://127.0.0.1:1/x"))
+                .launchContext(PlaywrightLaunchOptions.defaults()).build()
+
+        then:
+        thrown(IllegalArgumentException)
+
+        when:
+        PlaywrightCrawler.optionsBuilder().remoteBrowser(PlaywrightRemoteBrowserOptions.playwright("ws://127.0.0.1:1/x")).headless(true).build()
+
+        then:
+        thrown(IllegalArgumentException)
+
+        when:
+        def ok = PlaywrightCrawler.optionsBuilder().remoteBrowser(PlaywrightRemoteBrowserOptions.cdp("http://127.0.0.1:9222")).build()
+
+        then:
+        ok.remoteBrowser().get().protocol() == PlaywrightRemoteBrowserOptions.Protocol.CDP
+    }
+
+    def "ignoreProxyCertificate is carried by the launch options and implies browser-per-proxy"() {
+        given:
+        def plugin = new PlaywrightPlugin(PlaywrightLaunchOptions.builder().ignoreProxyCertificate(true).build(), net.taptech.jcrawler.config.Configuration.defaults())
+
+        expect:
+        plugin.ignoreProxyCertificate()
+        plugin.browserPerProxy()
+        plugin.createLaunchContext("x", Optional.of("http://u:p@proxy:1"), Optional.empty()).ignoreProxyCertificate()
+        !new PlaywrightPlugin(PlaywrightLaunchOptions.defaults(), net.taptech.jcrawler.config.Configuration.defaults()).browserPerProxy()
+    }
 }

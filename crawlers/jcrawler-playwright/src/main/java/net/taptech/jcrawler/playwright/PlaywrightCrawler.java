@@ -74,7 +74,10 @@ public class PlaywrightCrawler extends BrowserCrawler<Page, Response, Playwright
 
     @Override
     protected BrowserPool<Page> createBrowserPool() {
-        return PlaywrightBrowserPool.create(effectiveLaunchOptions(), scope, (Consumer<net.taptech.jcrawler.browser.pool.BrowserPoolOptions.Builder<PlaywrightBrowser, Page, PlaywrightLaunchOptions, com.microsoft.playwright.Browser.NewPageOptions>>) b -> { });
+        if (playwrightOptions.remoteBrowser().isPresent()) {
+            return PlaywrightBrowserPool.createRemote(playwrightOptions.remoteBrowser().get(), playwrightOptions.launchContext().browser(), scope, null);
+        }
+        return PlaywrightBrowserPool.create(effectiveLaunchOptions(), scope, null);
     }
 
     @Override

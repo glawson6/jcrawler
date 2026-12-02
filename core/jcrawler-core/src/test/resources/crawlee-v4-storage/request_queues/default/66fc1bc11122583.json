@@ -1,0 +1,13 @@
+{
+  "url": "https://example.com/c",
+  "uniqueKey": "POST|HyBrEcIK|https://example.com/c",
+  "method": "POST",
+  "payload": "x=1",
+  "noRetry": false,
+  "retryCount": 0,
+  "errorMessages": [],
+  "headers": {},
+  "userData": {},
+  "id": "ZvwbwREiWDJAghz",
+  "orderNo": 1796176343924
+}

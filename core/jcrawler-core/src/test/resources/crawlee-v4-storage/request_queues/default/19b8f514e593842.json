@@ -1,0 +1,15 @@
+{
+  "id": "Gbj1FOWThC1XDZb",
+  "url": "https://example.com/front2",
+  "uniqueKey": "https://example.com/front2",
+  "method": "GET",
+  "noRetry": false,
+  "retryCount": 0,
+  "errorMessages": [],
+  "headers": {},
+  "userData": {
+    "seen": true
+  },
+  "handledAt": "2026-12-02T01:52:23.930684+00:00",
+  "orderNo": null
+}

@@ -14,6 +14,7 @@ import net.taptech.jcrawler.browser.pool.Fingerprint;
 import net.taptech.jcrawler.browser.pool.LaunchContext;
 import net.taptech.jcrawler.browser.pool.PageOps;
 import net.taptech.jcrawler.config.Configuration;
+import net.taptech.jcrawler.core.Log;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -47,6 +48,7 @@ public final class PlaywrightPlugin implements BrowserPlugin<PlaywrightBrowser, 
     private final PlaywrightLaunchOptions launchOptions;
     private final Configuration configuration;
     private final boolean browserPerProxy;
+    private final Optional<PlaywrightRemoteBrowserOptions> remote;
     private final PlaywrightPageOps pageOps = new PlaywrightPageOps();
 
     public PlaywrightPlugin(PlaywrightLaunchOptions launchOptions, Configuration configuration) {
@@ -54,9 +56,37 @@ public final class PlaywrightPlugin implements BrowserPlugin<PlaywrightBrowser, 
     }
 
     public PlaywrightPlugin(PlaywrightLaunchOptions launchOptions, Configuration configuration, boolean browserPerProxy) {
+        this(launchOptions, configuration, browserPerProxy, Optional.empty());
+    }
+
+    private PlaywrightPlugin(PlaywrightLaunchOptions launchOptions, Configuration configuration, boolean browserPerProxy, Optional<PlaywrightRemoteBrowserOptions> remote) {
         this.launchOptions = launchOptions == null ? PlaywrightLaunchOptions.defaults() : launchOptions;
         this.configuration = configuration == null ? Configuration.defaults() : configuration;
         this.browserPerProxy = browserPerProxy;
+        this.remote = remote;
+    }
+
+    /**
+     * A plugin that attaches to a running browser instead of launching one. Pages are incognito contexts of the
+     * remote browser; fingerprints and proxies are not applied (the remote side owns them).
+     *
+     * <p>Ported from packages/browser-pool/src/playwright/remote-playwright-plugin.ts.
+     */
+    public static PlaywrightPlugin remote(PlaywrightRemoteBrowserOptions remote, PlaywrightBrowserType browserType, Configuration configuration) {
+        PlaywrightBrowserType type = browserType == null ? PlaywrightBrowserType.CHROMIUM : browserType;
+        if (remote.protocol() == PlaywrightRemoteBrowserOptions.Protocol.CDP && type != PlaywrightBrowserType.CHROMIUM) {
+            throw new IllegalArgumentException("connectOverCDP is only available for Chromium-based browsers");
+        }
+        PlaywrightLaunchOptions launch = PlaywrightLaunchOptions.builder().browser(type).useIncognitoPages(true).build();
+        return new PlaywrightPlugin(launch, configuration, false, Optional.of(remote));
+    }
+
+    public boolean isRemote() {
+        return remote.isPresent();
+    }
+
+    public Optional<PlaywrightRemoteBrowserOptions> remoteOptions() {
+        return remote;
     }
 
     public PlaywrightLaunchOptions launchOptions() {
@@ -69,7 +99,7 @@ public final class PlaywrightPlugin implements BrowserPlugin<PlaywrightBrowser, 
 
     @Override
     public String name() {
-        return "PlaywrightPlugin";
+        return remote.isPresent() ? "RemotePlaywrightPlugin" : "PlaywrightPlugin";
     }
 
     @Override
@@ -93,20 +123,30 @@ public final class PlaywrightPlugin implements BrowserPlugin<PlaywrightBrowser, 
     }
 
     @Override
-    public boolean browserPerProxy() {
-        return browserPerProxy;
+    public boolean ignoreProxyCertificate() {
+        return launchOptions.ignoreProxyCertificate();
     }
 
+    /**
+     * With {@code ignoreProxyCertificate} the proxy is applied at browser level (through the local forwarder), so
+     * browsers are dedicated to one proxy as if {@code browserPerProxy} were set.
+     */
     @Override
-    public boolean ignoreProxyCertificate() {
-        return false;
+    public boolean browserPerProxy() {
+        return browserPerProxy || launchOptions.ignoreProxyCertificate();
     }
 
     @Override
     public LaunchContext<PlaywrightLaunchOptions> createLaunchContext(String id, Optional<String> proxyUrl, Optional<PlaywrightLaunchOptions> overrides) {
         PlaywrightLaunchOptions effective = overrides.orElse(launchOptions);
+        if (remote.isPresent()) {
+            if (proxyUrl.isPresent()) {
+                Log.warnOnce(LOG, "A proxy was requested for a remote browser; remote browsers keep their own network configuration, the proxy is ignored.");
+            }
+            return new LaunchContext<>(id, this, effective, Optional.empty(), true, Optional.empty(), false, false, true);
+        }
         return new LaunchContext<>(id, this, effective, proxyUrl.or(this::proxyUrl), effective.useIncognitoPages(), effective.userDataDir(),
-                browserPerProxy, false, false);
+                browserPerProxy(), effective.ignoreProxyCertificate(), false);
     }
 
     @Override
@@ -123,9 +163,65 @@ public final class PlaywrightPlugin implements BrowserPlugin<PlaywrightBrowser, 
         Playwright playwright = Playwright.create();
         try {
             BrowserType browserType = options.browser().select(playwright);
+            if (remote.isPresent()) {
+                return connectRemote(playwright, browserType, remote.get());
+            }
             boolean headless = options.resolveHeadless(configuration);
             List<String> args = buildArgs(context, options, headless);
-            Optional<Proxy> proxy = context.proxyUrl().map(PlaywrightPlugin::toProxy);
+            Optional<LocalProxyForwarder> forwarder = Optional.empty();
+            Optional<Proxy> proxy;
+            if (context.proxyUrl().isPresent() && context.ignoreProxyCertificate()) {
+                try {
+                    forwarder = Optional.of(LocalProxyForwarder.start(context.proxyUrl().get(), true));
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+                proxy = Optional.of(new Proxy(forwarder.get().address()));
+            } else {
+                proxy = context.proxyUrl().map(PlaywrightPlugin::toProxy);
+            }
+            PlaywrightBrowser launched = launchLocal(playwright, browserType, context, options, headless, args, proxy);
+            forwarder.ifPresent(launched::attach);
+            return launched;
+        } catch (RuntimeException e) {
+            try {
+                playwright.close();
+            } catch (RuntimeException closeError) {
+                LOG.debug("Closing Playwright after a failed launch failed: {}", closeError.toString());
+            }
+            throw e;
+        }
+    }
+
+    private PlaywrightBrowser connectRemote(Playwright playwright, BrowserType browserType, PlaywrightRemoteBrowserOptions r) {
+        Browser browser;
+        try {
+            if (r.protocol() == PlaywrightRemoteBrowserOptions.Protocol.CDP) {
+                BrowserType.ConnectOverCDPOptions o = new BrowserType.ConnectOverCDPOptions();
+                if (!r.headers().isEmpty()) {
+                    o.setHeaders(r.headers());
+                }
+                r.timeout().ifPresent(t -> o.setTimeout(t.toMillis()));
+                r.slowMo().ifPresent(t -> o.setSlowMo(t.toMillis()));
+                browser = playwright.chromium().connectOverCDP(r.wsEndpoint(), o);
+            } else {
+                BrowserType.ConnectOptions o = new BrowserType.ConnectOptions();
+                if (!r.headers().isEmpty()) {
+                    o.setHeaders(r.headers());
+                }
+                r.timeout().ifPresent(t -> o.setTimeout(t.toMillis()));
+                r.slowMo().ifPresent(t -> o.setSlowMo(t.toMillis()));
+                browser = browserType.connect(r.wsEndpoint(), o);
+            }
+        } catch (RuntimeException e) {
+            throw new BrowserLaunchException("Failed to connect to the remote browser at " + r.wsEndpoint() + " (" + r.protocol() + "): " + e.getMessage(), e);
+        }
+        return PlaywrightBrowser.incognito(playwright, browser);
+    }
+
+    private PlaywrightBrowser launchLocal(Playwright playwright, BrowserType browserType, LaunchContext<PlaywrightLaunchOptions> context,
+                                         PlaywrightLaunchOptions options, boolean headless, List<String> args, Optional<Proxy> proxy) {
+        {
             boolean ignoreTls = options.ignoreHttpsErrors() || Boolean.TRUE.equals(context.extras().get(EXTRA_IGNORE_TLS));
             Optional<Path> executable = options.resolveExecutablePath(configuration);
             if (context.useIncognitoPages()) {
@@ -187,13 +283,6 @@ public final class PlaywrightPlugin implements BrowserPlugin<PlaywrightBrowser, 
             }
             String version = browserContext.browser() != null ? browserContext.browser().version() : "unknown";
             return PlaywrightBrowser.persistent(playwright, browserContext, version, temporary);
-        } catch (RuntimeException e) {
-            try {
-                playwright.close();
-            } catch (RuntimeException closeError) {
-                LOG.debug("Closing Playwright after a failed launch failed: {}", closeError.toString());
-            }
-            throw e;
         }
     }
 
@@ -276,7 +365,9 @@ public final class PlaywrightPlugin implements BrowserPlugin<PlaywrightBrowser, 
     @Override
     public Browser.NewPageOptions newPageOptions(Optional<String> proxyUrl, boolean ignoreTlsErrors, Optional<Browser.NewPageOptions> userOptions) {
         Browser.NewPageOptions o = userOptions.orElseGet(Browser.NewPageOptions::new);
-        proxyUrl.ifPresent(p -> o.setProxy(toProxy(p)));
+        if (remote.isEmpty() && !launchOptions.ignoreProxyCertificate()) {
+            proxyUrl.ifPresent(p -> o.setProxy(toProxy(p)));
+        }
         if (ignoreTlsErrors || launchOptions.ignoreHttpsErrors()) {
             o.setIgnoreHTTPSErrors(true);
         }

@@ -12,7 +12,8 @@ import java.util.function.Consumer;
 
 /**
  * How a Playwright browser is launched: browser type, headless, channel, executable, persistent profile vs
- * incognito pages, args, proxy and TLS settings, plus escape-hatch customizers for the raw Playwright options.
+ * incognito pages, args, proxy and TLS settings (including {@code ignoreProxyCertificate}), plus escape-hatch customizers
+ * for the raw Playwright options.
  *
  * <p>Ported from packages/playwright-crawler/src/internals/playwright-launcher.ts ({@code PlaywrightLaunchContext}).
  */
@@ -26,6 +27,7 @@ public record PlaywrightLaunchOptions(
         List<String> args,
         Optional<String> proxyUrl,
         boolean ignoreHttpsErrors,
+        boolean ignoreProxyCertificate,
         Optional<int[]> viewport,
         Optional<Consumer<BrowserType.LaunchOptions>> launchOptionsCustomizer,
         Optional<Consumer<BrowserType.LaunchPersistentContextOptions>> persistentContextCustomizer,
@@ -63,7 +65,7 @@ public record PlaywrightLaunchOptions(
 
     public Builder toBuilder() {
         Builder b = new Builder().browser(browser).useChrome(useChrome).useIncognitoPages(useIncognitoPages).args(args)
-                .ignoreHttpsErrors(ignoreHttpsErrors);
+                .ignoreHttpsErrors(ignoreHttpsErrors).ignoreProxyCertificate(ignoreProxyCertificate);
         headless.ifPresent(b::headless);
         executablePath.ifPresent(b::executablePath);
         userDataDir.ifPresent(b::userDataDir);
@@ -114,6 +116,7 @@ public record PlaywrightLaunchOptions(
         private final List<String> args = new ArrayList<>();
         private String proxyUrl;
         private boolean ignoreHttpsErrors;
+        private boolean ignoreProxyCertificate;
         private int[] viewport;
         private Consumer<BrowserType.LaunchOptions> launchOptionsCustomizer;
         private Consumer<BrowserType.LaunchPersistentContextOptions> persistentContextCustomizer;
@@ -129,6 +132,8 @@ public record PlaywrightLaunchOptions(
         public Builder arg(String v) { args.add(v); return this; }
         public Builder proxyUrl(String v) { proxyUrl = v; return this; }
         public Builder ignoreHttpsErrors(boolean v) { ignoreHttpsErrors = v; return this; }
+        /** Reach the upstream proxy through a local forwarder that skips the proxy's TLS certificate check (Crawlee's {@code ignoreProxyCertificate}). */
+        public Builder ignoreProxyCertificate(boolean v) { ignoreProxyCertificate = v; return this; }
         public Builder viewport(int width, int height) { viewport = new int[]{width, height}; return this; }
         public Builder launchOptionsCustomizer(Consumer<BrowserType.LaunchOptions> v) { launchOptionsCustomizer = v; return this; }
         public Builder persistentContextCustomizer(Consumer<BrowserType.LaunchPersistentContextOptions> v) { persistentContextCustomizer = v; return this; }
@@ -136,7 +141,7 @@ public record PlaywrightLaunchOptions(
 
         public PlaywrightLaunchOptions build() {
             return new PlaywrightLaunchOptions(browser, Optional.ofNullable(headless), useChrome, Optional.ofNullable(executablePath), useIncognitoPages,
-                    Optional.ofNullable(userDataDir), args, Optional.ofNullable(proxyUrl), ignoreHttpsErrors, Optional.ofNullable(viewport),
+                    Optional.ofNullable(userDataDir), args, Optional.ofNullable(proxyUrl), ignoreHttpsErrors, ignoreProxyCertificate, Optional.ofNullable(viewport),
                     Optional.ofNullable(launchOptionsCustomizer), Optional.ofNullable(persistentContextCustomizer), Optional.ofNullable(timeout));
         }
     }

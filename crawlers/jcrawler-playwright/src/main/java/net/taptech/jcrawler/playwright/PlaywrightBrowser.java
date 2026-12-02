@@ -11,7 +11,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Stream;
 
 /**
@@ -30,6 +32,7 @@ public final class PlaywrightBrowser {
     private final BrowserContext persistentContext;
     private final String version;
     private final Optional<Path> temporaryUserDataDir;
+    private final List<AutoCloseable> attachments = new CopyOnWriteArrayList<>();
     private volatile boolean closed;
 
     private PlaywrightBrowser(Playwright playwright, Browser browser, BrowserContext persistentContext, String version, Optional<Path> temporaryUserDataDir) {
@@ -50,6 +53,16 @@ public final class PlaywrightBrowser {
 
     public Playwright playwright() {
         return playwright;
+    }
+
+    /** Registers something to close together with the browser (e.g. a {@link LocalProxyForwarder}). */
+    public PlaywrightBrowser attach(AutoCloseable closeable) {
+        attachments.add(closeable);
+        return this;
+    }
+
+    public List<AutoCloseable> attachments() {
+        return List.copyOf(attachments);
     }
 
     public boolean isPersistent() {
@@ -107,6 +120,13 @@ public final class PlaywrightBrowser {
                 LOG.debug("Closing Playwright failed: {}", e.toString());
             }
             temporaryUserDataDir.ifPresent(PlaywrightBrowser::deleteRecursively);
+            for (AutoCloseable a : attachments) {
+                try {
+                    a.close();
+                } catch (Exception e) {
+                    LOG.debug("Closing browser attachment failed: {}", e.toString());
+                }
+            }
         }
     }
 

@@ -102,7 +102,7 @@ class RequestSpec extends Specification {
         Request back = Request.fromJson(json)
 
         then:
-        json.contains('"handledAt":"2023-11-14T22:13:20.123Z"')
+        json.contains('"handledAt":"2023-11-14T22:13:20.123000+00:00"')   // Crawlee v4 native storage timestamp shape
         back.retryCount() == 2
         back.noRetry()
         back.loadedUrl().get() == "https://example.com/final"

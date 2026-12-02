@@ -31,6 +31,26 @@ public final class Json {
     public static final DateTimeFormatter ISO_MILLIS =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC);
 
+    /**
+     * The timestamp shape of Crawlee's native file-system storage ({@code __metadata__.json}, request files):
+     * microsecond precision with an explicit {@code +00:00} offset, e.g. {@code 2026-12-02T01:52:23.932220+00:00}.
+     */
+    public static final DateTimeFormatter CRAWLEE_TIMESTAMP =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSSSS'+00:00'").withZone(ZoneOffset.UTC);
+
+    public static String formatCrawleeTimestamp(Instant instant) {
+        return CRAWLEE_TIMESTAMP.format(instant);
+    }
+
+    /** Parses both {@code ...SSSZ} and {@code ...SSSSSS+00:00} (any ISO offset) timestamps, or epoch millis. */
+    public static Instant parseTimestamp(String text) {
+        String t = text.trim();
+        if (t.matches("-?\\d+")) {
+            return Instant.ofEpochMilli(Long.parseLong(t));
+        }
+        return Instant.parse(t);
+    }
+
     private static final JsonMapper MAPPER = baseBuilder().build();
     private static final JsonMapper LENIENT = baseBuilder()
             .enable(JsonReadFeature.ALLOW_JAVA_COMMENTS)

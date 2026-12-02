@@ -68,6 +68,7 @@
         <playwright.version>1.65.1</playwright.version>
         <commons-text.version>1.14.0</commons-text.version>
         <wiremock.version>3.9.2</wiremock.version>
+        <brotli4j.version>1.18.0</brotli4j.version>
         <jline.version>3.30.15</jline.version>
 
         <!-- Plugins -->
@@ -101,6 +102,37 @@
                 <artifactId>jcrawler-http-reactor-netty</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.aayushatharva.brotli4j</groupId>
+                <artifactId>brotli4j</artifactId>
+                <version>${brotli4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.aayushatharva.brotli4j</groupId>
+                <artifactId>native-osx-aarch64</artifactId>
+                <version>${brotli4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.aayushatharva.brotli4j</groupId>
+                <artifactId>native-osx-x86_64</artifactId>
+                <version>${brotli4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.aayushatharva.brotli4j</groupId>
+                <artifactId>native-linux-x86_64</artifactId>
+                <version>${brotli4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.aayushatharva.brotli4j</groupId>
+                <artifactId>native-linux-aarch64</artifactId>
+                <version>${brotli4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.aayushatharva.brotli4j</groupId>
+                <artifactId>native-windows-x86_64</artifactId>
+                <version>${brotli4j.version}</version>
+            </dependency>
+
             <dependency>
                 <groupId>net.taptech.jcrawler</groupId>
                 <artifactId>jcrawler-basic</artifactId>
