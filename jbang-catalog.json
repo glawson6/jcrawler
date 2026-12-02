@@ -2,12 +2,17 @@
   "aliases": {
     "jcrawler": {
       "script-ref": "jcrawler.java",
-      "description": "jcrawler CLI (Spring Shell) — create, run, crawl, install-browsers, storage"
+      "description": "jcrawler CLI (Spring Shell) \u2014 create, run, crawl, install-browsers, storage"
     },
     "jcrawler-cli": {
       "script-ref": "net.taptech.jcrawler:jcrawler-cli:0.1.0-SNAPSHOT",
       "java": "21",
       "description": "jcrawler CLI resolved straight from Maven"
+    },
+    "jcrawler-mcp": {
+      "script-ref": "skill-pack/plugins/jcrawler/skills/jcrawler/scripts/JcrawlerMcpServer.java",
+      "java": "21",
+      "description": "jcrawler MCP server (stdio JSON-RPC) for Claude Desktop"
     }
   }
 }

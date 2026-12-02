@@ -1,0 +1,9 @@
+{
+  "name": "jcrawler",
+  "description": "Crawl and scrape websites with jcrawler, the Java 21 port of Crawlee: CLI crawls over HTTP or a headless browser, storage export, project scaffolding, and library guidance for writing Java crawlers. Backed by JBang scripts and an MCP stdio server.",
+  "version": "0.1.0",
+  "author": {
+    "name": "TapTech",
+    "email": "gregory.lawson@taptech.net"
+  }
+}

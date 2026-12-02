@@ -1,0 +1,9 @@
+<configuration>
+    <!-- MCP transport: stdout must stay pure JSON-RPC, so crawler logs go to stderr. -->
+    <appender name="STDERR" class="ch.qos.logback.core.ConsoleAppender">
+        <target>System.err</target>
+        <encoder><pattern>%d{HH:mm:ss.SSS} %-5level %logger{24} - %msg%n</pattern></encoder>
+    </appender>
+    <root level="WARN"><appender-ref ref="STDERR"/></root>
+    <logger name="net.taptech.jcrawler" level="INFO"/>
+</configuration>

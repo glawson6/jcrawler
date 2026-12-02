@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# jcrawler launcher: runs the Spring Shell CLI exec jar with Java 21+.
+#
+#   bin/jcrawler version
+#   bin/jcrawler crawl https://crawlee.dev --max-requests 20 --output ndjson > out.ndjson
+#   bin/jcrawler                     # interactive shell
+#
+# Jar resolution: $JCRAWLER_JAR, then the repo build (apps/jcrawler-cli/target/*-exec.jar),
+# then the newest jcrawler-cli-*-exec.jar in ~/.m2. Java: $JAVA_HOME, then SDKMAN's current
+# candidate, then java on PATH. Extra JVM flags go in $JCRAWLER_OPTS.
+set -euo pipefail
+
+resolve_script_dir() {
+  local src="${BASH_SOURCE[0]}"
+  while [ -L "$src" ]; do
+    local dir; dir="$(cd -P "$(dirname "$src")" && pwd)"
+    src="$(readlink "$src")"
+    [[ "$src" != /* ]] && src="$dir/$src"
+  done
+  cd -P "$(dirname "$src")" && pwd
+}
+
+SCRIPT_DIR="$(resolve_script_dir)"
+REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+find_jar() {
+  if [ -n "${JCRAWLER_JAR:-}" ]; then
+    if [ -f "$JCRAWLER_JAR" ]; then echo "$JCRAWLER_JAR"; return 0; fi
+    echo "jcrawler: JCRAWLER_JAR points to a missing file: $JCRAWLER_JAR" >&2; return 1
+  fi
+  local candidate
+  candidate="$(ls -t "$REPO_DIR"/apps/jcrawler-cli/target/jcrawler-cli-*-exec.jar 2>/dev/null | head -n 1 || true)"
+  if [ -n "$candidate" ]; then echo "$candidate"; return 0; fi
+  local m2="${M2_REPO:-$HOME/.m2/repository}/net/taptech/jcrawler/jcrawler-cli"
+  candidate="$(ls -t "$m2"/*/jcrawler-cli-*-exec.jar 2>/dev/null | head -n 1 || true)"
+  if [ -n "$candidate" ]; then echo "$candidate"; return 0; fi
+  cat >&2 <<MSG
+jcrawler: no CLI jar found. Build it first:
+  cd "$REPO_DIR" && ./mvnw -q install -DskipTests
+or point JCRAWLER_JAR at a jcrawler-cli-*-exec.jar.
+MSG
+  return 1
+}
+
+find_java() {
+  if [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/java" ]; then echo "$JAVA_HOME/bin/java"; return 0; fi
+  if [ -x "$HOME/.sdkman/candidates/java/current/bin/java" ]; then echo "$HOME/.sdkman/candidates/java/current/bin/java"; return 0; fi
+  if command -v java >/dev/null 2>&1; then command -v java; return 0; fi
+  echo "jcrawler: no java found. Install Java 21 (e.g. 'sdk install java 21.0.9-oracle') or set JAVA_HOME." >&2
+  return 1
+}
+
+JAVA="$(find_java)"
+JAVA_MAJOR="$("$JAVA" -version 2>&1 | awk -F'"' '/version/ {split($2, v, "."); if (v[1] == "1") print v[2]; else print v[1]; exit}')"
+if [ -z "$JAVA_MAJOR" ] || [ "$JAVA_MAJOR" -lt 21 ]; then
+  echo "jcrawler: Java 21 or newer is required, found '$("$JAVA" -version 2>&1 | head -n 1)' at $JAVA. Set JAVA_HOME to a Java 21 install." >&2
+  exit 1
+fi
+
+JAR="$(find_jar)"
+# shellcheck disable=SC2086
+exec "$JAVA" ${JCRAWLER_OPTS:-} -jar "$JAR" "$@"

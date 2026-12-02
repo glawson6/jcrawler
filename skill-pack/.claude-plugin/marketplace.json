@@ -1,0 +1,22 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "jcrawler",
+  "description": "Local marketplace exposing jcrawler (Java port of Crawlee: HTTP, jsoup, Playwright and adaptive crawlers) as a Claude Code plugin/skill with an MCP server.",
+  "owner": {
+    "name": "TapTech",
+    "email": "gregory.lawson@taptech.net"
+  },
+  "plugins": [
+    {
+      "name": "jcrawler",
+      "description": "Crawl and scrape websites with jcrawler from Claude: run the CLI (crawl, create, storage), call the MCP tools, and write Java crawlers with the jcrawler library following its conventions.",
+      "version": "0.1.0",
+      "author": {
+        "name": "TapTech",
+        "email": "gregory.lawson@taptech.net"
+      },
+      "source": "./plugins/jcrawler",
+      "category": "web-scraping"
+    }
+  ]
+}

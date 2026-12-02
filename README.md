@@ -22,6 +22,13 @@ Licensed under the Apache License 2.0. See `NOTICE` for attribution.
 | `jcrawler-spring-boot-starter` | Spring Boot auto-configuration |
 | `jcrawler-cli` | Spring Shell CLI: `create`, `run`, `crawl`, `install-browsers`, `storage` |
 
+## Documentation
+
+- [docs/HOWTO.md](docs/HOWTO.md): the command line, configuration, storage, Docker, shell aliases.
+- [docs/LIBRARY.md](docs/LIBRARY.md): jcrawler as a library in Java and Spring Boot projects.
+- [skill-pack/README.md](skill-pack/README.md): the Claude skill and MCP server (Claude Code and Claude Desktop).
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/THREADING.md](docs/THREADING.md), [docs/PARITY.md](docs/PARITY.md), [docs/FINGERPRINT.md](docs/FINGERPRINT.md).
+
 ## Build
 
 ```bash
@@ -52,6 +59,8 @@ CrawlResult result = Crawl.of(CrawlRequest.builder("https://crawlee.dev").maxReq
 ## CLI
 
 ```bash
+bin/install-jcrawler.sh          # puts `jcrawler` on your PATH (or adds an alias); see docs/HOWTO.md
+jcrawler version
 CLI=apps/jcrawler-cli/target/jcrawler-cli-0.1.0-SNAPSHOT-exec.jar
 java -jar $CLI version
 java -jar $CLI crawl https://crawlee.dev --max-requests 20 --output json      # data on stdout, logs on stderr

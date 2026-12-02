@@ -29,3 +29,6 @@ out.*
 
 # Per-agent Maven build directories
 target-*/
+
+# Claude skill pack build output
+skill-pack/dist/

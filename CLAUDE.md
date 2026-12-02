@@ -50,6 +50,12 @@ export JAVA_HOME=/Users/tap/.sdkman/candidates/java/21.0.9-oracle; export PATH="
 `jcrawler-observability`, `jcrawler` (umbrella, pom), `jcrawler-templates`, `spring/jcrawler-spring-boot-{autoconfigure,starter}`,
 `apps/jcrawler-cli` (Spring Shell, `-exec` jar, Docker via `-Pdocker` / `-Pdocker-inline`), `jcrawler-examples`.
 
+## Launcher and skill
+
+- `bin/jcrawler` is the launcher to use in examples and docs (resolves the exec jar and Java 21); `bin/install-jcrawler.sh` puts it on PATH.
+- The Claude skill pack lives in `skill-pack/` (plugin `jcrawler`, skill `jcrawler`, JBang launcher + MCP server scripts); `skill-pack/install-skill.sh` symlinks it into `~/.claude/skills`.
+- User docs: `docs/HOWTO.md` (CLI) and `docs/LIBRARY.md` (library); keep commands there in sync with the CLI.
+
 ## Build gotchas
 
 - After editing the root `pom.xml` (or an aggregator pom), reinstall the aggregator POMs before building a single

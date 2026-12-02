@@ -1,0 +1,10 @@
+{
+  "startUrls": ["https://crawlee.dev"],
+  "strategy": "same-hostname",
+  "includeGlobs": ["https://crawlee.dev/js/**"],
+  "maxRequests": 20,
+  "fields": ["title", "text"],
+  "selector": "h1",
+  "mode": "http",
+  "respectRobots": true
+}
