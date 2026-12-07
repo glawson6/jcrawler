@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Maven settings used by scripts/deploy-nexus.sh. Credentials arrive as environment variables injected by
+     1Password (`op run`), so nothing secret is stored in this repository. -->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
+    <servers>
+        <server>
+            <id>taptech-repo</id>
+            <username>${env.TAPTECH_NEXUS_USER}</username>
+            <password>${env.TAPTECH_NEXUS_PASSWORD}</password>
+        </server>
+        <server>
+            <id>taptech-nexus</id>
+            <username>${env.TAPTECH_NEXUS_USER}</username>
+            <password>${env.TAPTECH_NEXUS_PASSWORD}</password>
+        </server>
+    </servers>
+</settings>

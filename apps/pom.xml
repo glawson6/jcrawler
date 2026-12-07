@@ -15,10 +15,6 @@
     <name>JCrawler :: Apps</name>
     <description>Runnable applications (not deployed to the repository)</description>
 
-    <properties>
-        <maven.deploy.skip>true</maven.deploy.skip>
-    </properties>
-
     <modules>
         <module>jcrawler-cli</module>
     </modules>

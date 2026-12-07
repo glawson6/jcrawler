@@ -14,7 +14,7 @@ directory, and ships a Spring Shell command line tool. For using it inside your 
 |---|---|---|
 | have the repo checked out and Java 21 | `bin/jcrawler` (wrapper around the exec jar) | 2 min after `./mvnw install` |
 | want one command on every machine with JBang | `jbang app install` from `jcrawler.java` | 1 min, downloads the jar on first run |
-| want nothing installed but Docker | `docker run net.taptech.jcrawler/jcrawler-cli` | 1 min after the image is built or pulled |
+| want nothing installed but Docker | `docker run tooling.taptech.net:5000/jcrawler-cli:latest` (or the locally built `net.taptech.jcrawler/jcrawler-cli`) | 1 min |
 | are writing a Java or Spring Boot app | the library, see [LIBRARY.md](LIBRARY.md) | 5 min |
 | want Claude to drive crawls | the Claude skill and MCP server in `skill-pack/` | 2 min, see [skill-pack/README.md](../skill-pack/README.md) |
 
@@ -204,6 +204,26 @@ scripts/docker-smoke.sh                                                         
 
 Logs go to the container's stderr, so `docker run ... | head` only sees data. `--output-file` paths resolve under
 `/data`.
+
+## Publishing to TapTech (maintainers)
+
+`scripts/deploy-nexus.sh` uploads every module (jars, sources, javadoc, poms, BOM) to the TapTech Nexus
+(`maven-snapshots` for `-SNAPSHOT` versions, `maven-releases` otherwise) and pushes the CLI images to
+`tooling.taptech.net:5000/jcrawler-cli` (`<version>`, `latest`, plus a date tag for snapshots, and the same with
+the `-browser` suffix). Credentials come from 1Password at run time, nothing secret is stored in the repo:
+
+```bash
+scripts/deploy-nexus.sh                 # asks for confirmation; both Maven and Docker
+scripts/deploy-nexus.sh --skip-docker   # Maven only
+scripts/deploy-nexus.sh --skip-maven    # Docker only (images must be built first, see Docker above)
+```
+
+The script re-executes itself under `op run --env-file=scripts/deploy-nexus.env.tpl`, which resolves
+`op://TapTech-Security/Tooling TapTech Server/{username,credential}` (Nexus) and
+`op://taptech-mgmt/registry-push/{username,password}` (registry). Maven reads them through the `${env.*}`
+placeholders in `scripts/maven-settings-op.xml`; `docker login` takes the password on stdin and logs out at the
+end. Consumers then need only the public repository `https://tooling.taptech.net/repository/maven-public/`
+(already in the templates' poms) or `docker pull tooling.taptech.net:5000/jcrawler-cli:latest`.
 
 ## Shell alias and PATH
 
